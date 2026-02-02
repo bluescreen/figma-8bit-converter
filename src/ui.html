@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 11px;
+      background: #2c2c2c;
+      color: #fff;
+      padding: 12px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .preview-container {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+    .preview-box {
+      flex: 1;
+      background: #1e1e1e;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .preview-label {
+      padding: 6px 8px;
+      background: #383838;
+      font-size: 10px;
+      color: #999;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .zoom-btn {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: none;
+      border-radius: 3px;
+      background: #555;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .zoom-btn:hover {
+      background: #666;
+    }
+    #zoom-level {
+      min-width: 36px;
+      text-align: center;
+      font-size: 9px;
+    }
+    .preview-canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+    .preview-canvas-wrap canvas {
+      max-width: 100%;
+      max-height: 100%;
+      image-rendering: pixelated;
+      background: repeating-conic-gradient(#3c3c3c 0% 25%, #2a2a2a 0% 50%) 50% / 16px 16px;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .control-row label {
+      width: 80px;
+      color: #aaa;
+    }
+    .control-row input[type="range"] {
+      flex: 1;
+    }
+    .control-row select {
+      flex: 1;
+      background: #383838;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 4px;
+      padding: 6px 8px;
+    }
+    .control-row .value {
+      width: 32px;
+      text-align: right;
+      color: #888;
+    }
+    .control-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #18a0fb;
+    }
+    .size-input {
+      width: 50px;
+      background: #383838;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 4px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      height: 4px;
+      background: #555;
+      border-radius: 2px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      background: #18a0fb;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .button-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    button {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+    button.primary {
+      background: #18a0fb;
+      color: #fff;
+    }
+    button.primary:hover {
+      background: #0d8de8;
+    }
+    button.primary:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+    button.secondary {
+      background: #383838;
+      color: #fff;
+    }
+    button.secondary:hover {
+      background: #454545;
+    }
+    button.secondary:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+    }
+    .status {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      display: none;
+    }
+    .status.error {
+      display: block;
+      background: #5c2323;
+      color: #ff8888;
+    }
+    .status.success {
+      display: block;
+      background: #1e3a1e;
+      color: #88ff88;
+    }
+    .status.info {
+      display: block;
+      background: #1e2e3a;
+      color: #88ccff;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-container">
+    <div class="preview-box">
+      <div class="preview-label">Original</div>
+      <div class="preview-canvas-wrap">
+        <canvas id="original-canvas"></canvas>
+      </div>
+    </div>
+    <div class="preview-box">
+      <div class="preview-label">
+        Result
+        <span class="zoom-controls">
+          <button class="zoom-btn" id="zoom-out">-</button>
+          <span id="zoom-level">100%</span>
+          <button class="zoom-btn" id="zoom-in">+</button>
+        </span>
+      </div>
+      <div class="preview-canvas-wrap" id="result-wrap">
+        <canvas id="result-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="control-row">
+      <label>Preset</label>
+      <select id="preset-select">
+        <option value="custom">Custom</option>
+        <option value="gameboy">Game Boy DMG (4 colors)</option>
+        <option value="gameboypocket">Game Boy Pocket (4 colors)</option>
+        <option value="gameboycolor">Game Boy Color (32 colors)</option>
+        <option value="snes">SNES (48 colors)</option>
+        <option value="nes">NES (56 colors)</option>
+        <option value="pico8">PICO-8 (16 colors)</option>
+        <option value="grayscale">Grayscale (16 colors)</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <label>Tile Size</label>
+      <select id="tile-size">
+        <option value="8">8x8</option>
+        <option value="16" selected>16x16</option>
+        <option value="32">32x32</option>
+        <option value="64">64x64</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <label>Pixel Size</label>
+      <input type="range" id="pixel-size" min="1" max="32" value="8">
+      <span class="value" id="pixel-size-value">8</span>
+    </div>
+
+    <div class="control-row">
+      <label>Colors</label>
+      <input type="range" id="color-count" min="2" max="64" value="16">
+      <span class="value" id="color-count-value">16</span>
+    </div>
+
+    <div class="control-row">
+      <label>Dithering</label>
+      <select id="dither-mode">
+        <option value="none">None</option>
+        <option value="floyd-steinberg">Floyd-Steinberg</option>
+        <option value="ordered">Ordered (Bayer)</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <label>Output Size</label>
+      <select id="output-size">
+        <option value="original">Original</option>
+        <option value="16">16x16</option>
+        <option value="32">32x32</option>
+        <option value="64">64x64</option>
+        <option value="128">128x128</option>
+        <option value="256">256x256</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+
+    <div class="control-row" id="custom-size-row" style="display: none;">
+      <label>Width x Height</label>
+      <input type="number" id="custom-width" min="8" max="1024" value="64" class="size-input">
+      <span style="color: #888;">x</span>
+      <input type="number" id="custom-height" min="8" max="1024" value="64" class="size-input">
+    </div>
+
+    <div class="control-row">
+      <label>Output Scale</label>
+      <select id="output-scale">
+        <option value="1">1x</option>
+        <option value="2">2x</option>
+        <option value="4" selected>4x</option>
+        <option value="8">8x</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <label>Background</label>
+      <select id="background-mode">
+        <option value="transparent">Transparent</option>
+        <option value="white">White</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <label>Show Grid</label>
+      <input type="checkbox" id="show-grid" checked>
+    </div>
+
+    <div class="button-row">
+      <button class="primary" id="convert-btn" disabled>Convert Selection</button>
+    </div>
+    <div class="button-row">
+      <button class="secondary" id="insert-btn" disabled>Insert into Canvas</button>
+      <button class="secondary" id="export-btn" disabled>Export PNG</button>
+    </div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <!-- INLINE_SCRIPT -->
+</body>
+</html>
